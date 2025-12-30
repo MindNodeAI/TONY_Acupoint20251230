@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 穴道指引 - Tony Master Elite Encyclopedia v5.8</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f8fafc;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(45, 212, 191, 0.3); border-radius: 10px; }
+
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .animate-slide-up { animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .glow-circle {
+            animation: glowPulse 2s infinite ease-in-out;
+        }
+        @keyframes glowPulse {
+            0%, 100% { r: 12; opacity: 0.15; }
+            50% { r: 24; opacity: 0.35; }
+        }
+
+        #consultant-window {
+            max-width: calc(100vw - 32px);
+        }
+
+        .visual-box {
+            position: relative;
+            width: 100%;
+            height: 320px;
+            min-height: 320px;
+            background: #ffffff;
+            border-radius: 2rem;
+            overflow: hidden;
+            border: 1px solid #f1f5f9;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.02);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div id="app" class="min-h-screen flex flex-col max-w-xl mx-auto bg-white shadow-2xl relative overflow-hidden">
+        <!-- JS 注入內容 -->
+    </div>
+
+    <!-- Zoom Lightbox -->
+    <div id="zoom-modal" class="fixed inset-0 z-[100] bg-black/98 hidden flex-col items-center justify-center p-4 animate-fade-in" onclick="closeZoom()">
+        <button class="absolute top-8 right-8 p-3 bg-white/10 rounded-full text-white hover:bg-white/20 transition-all"><i data-lucide="x" class="w-8 h-8"></i></button>
+        <div id="zoom-content" class="w-full h-4/5 max-w-4xl flex items-center justify-center relative" onclick="event.stopPropagation()"></div>
+        <div class="mt-8 text-center bg-teal-600/20 px-8 py-4 rounded-full border border-teal-500/30 backdrop-blur-md">
+            <p id="zoom-title" class="text-teal-400 font-black text-xl tracking-widest uppercase italic">Master High-Res Atlas View</p>
+            <p class="text-white/40 text-[10px] mt-1 uppercase font-bold tracking-widest">點擊任何處返回導航</p>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA (百科全書級擴充) ---
+        const CATEGORIES = [
+            { id: 'all', name: '全部' },
+            { id: 'head_neck', name: '頭頸' },
+            { id: 'limbs', name: '四肢' },
+            { id: 'internal', name: '內科' },
+            { id: 'mental', name: '放鬆' },
+            { id: 'women', name: '婦科' }
+        ];
+
+        const ACUPOINTS_DATA = {
+            "LI4": { id: "LI4", name: { zh: "合谷", en: "Hegu" }, tags: { region: "手背" }, location: "拇指食指併攏，虎口肌肉隆起最高處。", coords: { x: 88, y: 110 } },
+            "PC6": { id: "PC6", name: { zh: "內關", en: "Neiguan" }, tags: { region: "前臂" }, location: "腕橫紋上三指寬，兩筋之間。", coords: { x: 100, y: 155 } },
+            "HT7": { id: "HT7", name: { zh: "神門", en: "Shenmen" }, tags: { region: "手腕" }, location: "腕橫紋小指側凹陷處。", coords: { x: 125, y: 175 } },
+            "GB20": { id: "GB20", name: { zh: "風池", en: "Fengchi" }, tags: { region: "後頸" }, location: "後腦勺下方，大筋外側凹陷處。", coords: { x: 75, y: 125 } },
+            "ST36": { id: "ST36", name: { zh: "足三里", en: "Zusanli" }, tags: { region: "小腿" }, location: "膝蓋外側凹陷下四指寬。", coords: { x: 85, y: 145 } },
+            "LR3": { id: "LR3", name: { zh: "太衝", en: "Taichong" }, tags: { region: "足背" }, location: "腳拇趾與二趾縫往上，骨頭交會處。", coords: { x: 100, y: 175 } },
+            "SP6": { id: "SP6", name: { zh: "三陰交", en: "Sanyinjiao" }, tags: { region: "小腿" }, location: "內踝尖上四指，脛骨後緣。", coords: { x: 115, y: 155 } },
+            "BL40": { id: "BL40", name: { zh: "委中", en: "Weizhong" }, tags: { region: "膝後" }, location: "膝蓋後方橫紋正中央。", coords: { x: 100, y: 130 } },
+            "EX-HN5": { id: "EX-HN5", name: { zh: "太陽", en: "Taiyang" }, tags: { region: "頭側" }, location: "眉尾與眼尾連線中點向後一指。", coords: { x: 135, y: 85 } },
+            "LI20": { id: "LI20", name: { zh: "迎香", en: "面部" }, tags: { region: "面部" }, location: "鼻翼外緣中點旁開，法令紋中。", coords: { x: 100, y: 92 } },
+            "GV20": { id: "GV20", name: { zh: "百會", en: "頭頂" }, tags: { region: "頭頂" }, location: "兩耳尖直上，頭頂正中央。", coords: { x: 100, y: 60 } },
+            "KI1": { id: "KI1", name: { zh: "湧泉", en: "足底" }, tags: { region: "足底" }, location: "腳底前1/3處的中心凹陷處。", coords: { x: 100, y: 160 } },
+            "GV14": { id: "GV14", name: { zh: "大椎", en: "頸部" }, tags: { region: "頸部" }, location: "低頭時，後頸最突出的骨頭下方。", coords: { x: 100, y: 120 } },
+            "KI3": { id: "KI3", name: { zh: "太溪", en: "足踝" }, tags: { region: "足踝" }, location: "內踝尖與跟腱之間的凹陷處。", coords: { x: 110, y: 170 } },
+            "LI11": { id: "LI11", name: { zh: "曲池", en: "手肘" }, tags: { region: "手肘" }, location: "屈肘成直角，肘橫紋外側端。", coords: { x: 100, y: 100 } },
+            "SP10": { id: "SP10", name: { zh: "血海", en: "大腿" }, tags: { region: "大腿" }, location: "膝蓋內側上方，肌肉隆起處。", coords: { x: 90, y: 120 } },
+            "BL23": { id: "BL23", name: { zh: "腎俞", en: "腰部" }, tags: { region: "腰部" }, location: "肚臍正後方，脊椎旁開兩指寬。", coords: { x: 85, y: 105 } }
+        };
+
+        const SYMPTOMS_DATA = [
+            { id: "neck_stiff", category: "head_neck", name_zh: "肩頸緊繃", tags: ["久坐", "落枕"], intro: "緩解肩頸硬如石頭的僵硬感。", phases: { p1: ["LI4", "GB20", "GV14"] } },
+            { id: "headache", category: "head_neck", name_zh: "偏頭痛 / 悶重", tags: ["壓力", "疲勞"], intro: "緩解兩側太陽穴抽痛與重壓感。", phases: { p1: ["LI4", "EX-HN5", "GB20"] } },
+            { id: "digest_discomfort", category: "internal", name_zh: "胃脹 / 消化不良", tags: ["飲食", "脹氣"], intro: "飯後腹部悶脹，感覺食物消化慢。", phases: { p1: ["ST36", "PC6", "LI4"] } },
+            { id: "insomnia", category: "mental", name_zh: "失眠 / 焦慮多夢", tags: ["淺眠", "壓力"], intro: "放鬆神經，引導身體進入深度睡眠。", phases: { p1: ["HT7", "PC6", "KI1", "GV20"] } },
+            { id: "eye_strain", category: "head_neck", name_zh: "眼睛疲勞", tags: ["用眼", "乾澀"], intro: "盯螢幕過久導致的眼眶痠脹。", phases: { p1: ["LI4", "EX-HN5"] } },
+            { id: "allergy_nose", category: "head_neck", name_zh: "鼻塞 / 過敏", tags: ["流鼻水", "噴嚏"], intro: "緩解鼻腔堵塞，恢復呼吸順暢。", phases: { p1: ["LI20", "LI4", "GV14"] } },
+            { id: "hangover", category: "mental", name_zh: "宿醉 / 噁心頭暈", tags: ["應酬", "代謝"], intro: "緩解飲酒後的胃部翻騰與頭部重痛。", phases: { p1: ["PC6", "GV20", "LR3"] } },
+            { id: "pms_cramps", category: "women", name_zh: "經痛 / 生理不適", tags: ["腹痛", "婦科"], intro: "緩解生理期下腹悶痛與腰痠感。", phases: { p1: ["SP6", "LR3", "SP10"] } },
+            { id: "back_pain", category: "limbs", name_zh: "腰痠背痛", tags: ["久站", "勞損"], intro: "腰部痠軟無力，起身困難。", phases: { p1: ["BL23", "BL40", "LR3"] } },
+            { id: "wrist_pain", category: "limbs", name_zh: "滑鼠手 / 媽媽手", tags: ["手腕", "痠麻"], intro: "長時間重複手部動作導致的腕部不適。", phases: { p1: ["LI4", "PC6", "HT7"] } },
+            { id: "cold_initial", category: "internal", name_zh: "感冒初期", tags: ["畏寒", "受涼"], intro: "身體沈重發冷，增強防禦力。", phases: { p1: ["GV14", "LI4", "GB20"] } }
+        ];
+
+        // --- 2. GLOBAL STATE ---
+        window.state = {
+            screen: 'home',
+            category: 'all',
+            apiKey: localStorage.getItem('gemini_api_key') || '',
+            selectedSymptom: null,
+            selectedAcupoint: null,
+            step: 0,
+            apiImg: null,
+            apiImgLoading: false,
+            apiImgError: null,
+            isVoiceOn: true,
+            aiInstruction: '準備開始專業導引',
+            consultantMessages: [{ role: 'assistant', text: '您好，我是您的 AI 穴道諮詢師。有任何位置不清楚隨時問我。' }],
+            isConsultantTyping: false,
+            showConsultant: false,
+            isLoading: false
+        };
+
+        // --- 3. CORE LOGIC ---
+        function render() {
+            const app = document.getElementById('app');
+            if (state.screen === 'home') renderHome(app);
+            else if (state.screen === 'settings') renderSettings(app);
+            else if (state.screen === 'symptom') renderSymptom(app);
+            else if (state.screen === 'guide') renderGuide(app);
+            lucide.createIcons();
+        }
+
+        function navigate(screenName, data = {}) {
+            Object.assign(state, data);
+            state.screen = screenName;
+            render();
+            window.scrollTo(0, 0);
+        }
+
+        async function startGuide(acupointId) {
+            const point = ACUPOINTS_DATA[acupointId];
+            if (!point) return;
+            state.selectedAcupoint = point;
+            state.step = 0;
+            state.apiImg = null;
+            state.apiImgError = null;
+            state.aiInstruction = "AI 正在鎖定穴位座標...";
+            state.consultantMessages = [{ role: 'assistant', text: `大師建議：現在準備定位「${point.name.zh}」。這是一個重要的穴位，如果有不確定的地方，隨時可以問我。` }];
+            
+            navigate('guide');
+            await triggerImageGeneration(); 
+            processStep(0, "開始");
+        }
+
+        async function triggerImageGeneration() {
+            if (!state.apiKey) return;
+            state.apiImgLoading = true;
+            state.apiImgError = null;
+            render();
+            
+            const res = await callImageAPI(state.apiKey, state.selectedAcupoint);
+            state.apiImgLoading = false;
+            if (res.success) {
+                state.apiImg = res.url;
+            } else {
+                state.apiImgError = res.error;
+            }
+            render();
+        }
+
+        async function processStep(s, feedback) {
+            state.isLoading = true;
+            render();
+            try {
+                const res = await callTextAPI(state.apiKey, state.selectedAcupoint, s, feedback);
+                state.aiInstruction = res.instruction;
+                state.step = s + 1;
+                render();
+                if (state.isVoiceOn) speak(res.instruction);
+            } catch (e) {
+                state.aiInstruction = "AI 教練繁忙，請參考圖示標註操作。";
+                render();
+            } finally {
+                state.isLoading = false;
+                render();
+            }
+        }
+
+        function speak(text) {
+            if (!state.isVoiceOn || !window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-TW';
+            window.speechSynthesis.speak(u);
+        }
+
+        async function sendConsultantMsg() {
+            const input = document.getElementById('consult-input');
+            const msg = input.value.trim();
+            if (!msg || state.isConsultantTyping) return;
+            
+            state.consultantMessages.push({ role: 'user', text: msg });
+            input.value = '';
+            state.isConsultantTyping = true;
+            render();
+
+            try {
+                const res = await callConsultantAPI(state.apiKey, state.selectedAcupoint, state.step, msg);
+                state.consultantMessages.push({ role: 'assistant', text: res });
+            } catch (e) {
+                state.consultantMessages.push({ role: 'assistant', text: '大師提示：穴位通常位於骨頭與肌肉縫隙間。' });
+            } finally {
+                state.isConsultantTyping = false;
+                render();
+            }
+        }
+
+        function downloadImg() {
+            if (!state.apiImg) return;
+            const a = document.createElement('a');
+            a.href = state.apiImg;
+            a.download = `TonyMaster_Atlas_${state.selectedAcupoint.id}.png`;
+            a.click();
+        }
+
+        function openZoom() {
+            const modal = document.getElementById('zoom-modal');
+            const content = document.getElementById('zoom-content');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            content.innerHTML = renderVisualMarkup(state.selectedAcupoint, state.apiImg, false, null);
+            lucide.createIcons();
+        }
+
+        function closeZoom() {
+            document.getElementById('zoom-modal').classList.add('hidden');
+        }
+
+        // --- 4. API HANDLERS (IMAGEN 4.0 PAYLOAD FIX) ---
+        async function callImageAPI(key, point) {
+            try {
+                // FIXED ARRAY FORMAT FOR IMAGEN 4.0
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${key}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        instances: [{ 
+                            prompt: `Professional high-resolution medical anatomical illustration of human ${point.tags.region} showing acupoint ${point.name.en} (${point.name.zh}) with a single brilliant glowing red point. Realistic bone and muscle texture, white background, scientific clarity.` 
+                        }],
+                        parameters: { sampleCount: 1 }
+                    })
+                });
+                if (!res.ok) throw new Error("API Limit");
+                const data = await res.json();
+                const b64 = data.predictions?.[0]?.bytesBase64Encoded;
+                if (b64) return { success: true, url: `data:image/png;base64,${b64}` };
+                return { success: false, error: "Empty" };
+            } catch (e) { return { success: false, error: "連線受限" }; }
+        }
+
+        async function callTextAPI(key, point, step, feedback) {
+            if (!key) return { instruction: "【定位教練】首先，請在您的部位找到圖中發光紅點標示的區域。" };
+            const prompt = `Role: Acupoint Master Coach. Point: ${point.name.zh}, Step: ${step}, Feedback: ${feedback}. Output JSON Traditional Chinese instruction { "instruction": string }. Short, professional.`;
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${key}`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
+            });
+            const d = await res.json();
+            return JSON.parse(d.candidates[0].content.parts[0].text);
+        }
+
+        async function callConsultantAPI(key, point, step, question) {
+            if (!key) return "大師建議：按壓紅點位置，尋找骨縫處最痠痛的點。";
+            const prompt = `Role: Professional Consultant. User: "${question}". Context: Find ${point?.name?.zh} at step ${step}. Traditional Chinese (Taiwan). Max 3 sentences. Professional.`;
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${key}`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            const d = await res.json();
+            return d.candidates[0].content.parts[0].text;
+        }
+
+        // --- 5. RENDER ENGINE ---
+        function renderVisualMarkup(point, img, loading, error) {
+            if (loading) {
+                return `
+                <div class="absolute inset-0 bg-white/90 backdrop-blur-md flex flex-col items-center justify-center gap-4 z-20">
+                   <div class="animate-spin text-teal-600"><i data-lucide="refresh-cw" class="w-12 h-12"></i></div>
+                   <p class="text-teal-900 font-black text-xs tracking-widest animate-pulse">AI Rendering Atlas...</p>
+                </div>`;
+            }
+            if (img) {
+                return `<img src="${img}" class="w-full h-full object-contain animate-fade-in bg-white" alt="AI Atlas" onclick="openZoom()">`;
+            }
+            const coords = point?.coords || { x: 100, y: 100 };
+            return `
+            <div class="w-full h-full flex flex-col items-center justify-center p-4 relative bg-white" onclick="openZoom()">
+                <svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px]">
+                    <defs>
+                        <radialGradient id="glow"><stop offset="10%" stop-color="#ef4444" stop-opacity="0.8" /><stop offset="100%" stop-color="#ef4444" stop-opacity="0" /></radialGradient>
+                    </defs>
+                    <path d="M70 190 L70 130 L50 110 Q40 100 50 90 L60 50 Q65 30 80 30 L100 30 Q115 30 120 50 L125 100 L140 100 L145 60 Q150 40 165 40 L175 40 Q190 40 185 60 L170 110 L170 190 Z" stroke="#cbd5e1" stroke-width="1.5" fill="#f8fafc"/>
+                    <circle cx="${coords.x}" cy="${coords.y}" r="22" fill="url(#glow)" class="glow-circle" />
+                    <circle cx="${coords.x}" cy="${coords.y}" r="6" fill="#ef4444" class="shadow-xl" />
+                    <line x1="${coords.x}" y1="${coords.y}" x2="${coords.x+30}" y2="${coords.y-30}" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2" />
+                    <text x="${coords.x+35}" y="${coords.y-30}" font-size="14" fill="#1e293b" font-weight="900" dominant-baseline="middle">${point?.name?.zh || ''}</text>
+                </svg>
+            </div>
+            ${error ? `<div class="absolute top-4 right-4 bg-red-100 text-red-600 text-[10px] px-2 py-1 rounded-full font-black border border-red-200">連線異常: ${error}</div>` : ''}`;
+        }
+
+        function renderHome(container) {
+            const filtered = state.category === 'all' ? SYMPTOMS_DATA : SYMPTOMS_DATA.filter(s => s.category === state.category);
+            container.innerHTML = `
+            <header class="bg-white px-8 py-6 sticky top-0 z-50 flex justify-between items-center border-b border-slate-100 shadow-sm">
+                <div class="flex items-center gap-4">
+                    <img src="https://i.postimg.cc/pXBKwVhV/透明底直.png" class="h-10 w-auto" alt="Logo" />
+                    <div class="h-8 w-[1px] bg-slate-200"></div>
+                    <div><h1 class="text-lg font-black text-slate-800 tracking-tighter leading-none">AI 穴道引導</h1><p class="text-[9px] text-slate-400 font-black tracking-widest mt-1 uppercase">Elite Pro v5.8</p></div>
+                </div>
+                <button onclick="navigate('settings')" class="p-2.5 rounded-full shadow-md bg-slate-50 text-slate-400 active:scale-95 transition-all"><i data-lucide="settings" class="w-6 h-6"></i></button>
+            </header>
+            <main class="p-6 space-y-10 animate-fade-in no-scrollbar">
+                <div class="bg-white p-2 rounded-[2rem] flex gap-2 border border-slate-100 overflow-x-auto no-scrollbar shadow-sm">
+                    ${CATEGORIES.map(cat => `<button onclick="state.category='${cat.id}'; render();" class="whitespace-nowrap px-8 py-3.5 rounded-[1.5rem] text-[12px] font-black transition-all ${state.category === cat.id ? 'bg-teal-600 text-white shadow-lg scale-105' : 'text-slate-400 hover:bg-slate-50'}">${cat.name}</button>`).join('')}
+                </div>
+                <div class="grid grid-cols-1 gap-6">
+                    ${filtered.map(s => `<button onclick="state.selectedSymptom = SYMPTOMS_DATA.find(x=>x.id==='${s.id}'); navigate('symptom')" class="group bg-white p-8 rounded-[2.5rem] border border-slate-100 flex items-center justify-between hover:shadow-2xl hover:border-teal-200 transition-all active:scale-[0.98] animate-slide-up"><div class="flex items-center gap-6"><div class="w-18 h-18 bg-teal-50 rounded-[1.8rem] flex items-center justify-center text-teal-600 group-hover:bg-teal-500 group-hover:text-white transition-all transform group-hover:rotate-12"><i data-lucide="heart-pulse" class="w-10 h-10"></i></div><div class="text-left"><h4 class="font-black text-slate-800 text-2xl tracking-tight leading-tight">${s.name_zh}</h4><div class="flex gap-2 mt-2">${s.tags.map(t => `<span class="text-[9px] font-black text-slate-400 border border-slate-100 px-2.5 py-1 rounded-full uppercase tracking-tighter shadow-sm">#${t}</span>`).join('')}</div></div></div><i data-lucide="chevron-right" class="text-slate-200 group-hover:text-teal-500 transition-all"></i></button>`).join('')}
+                </div>
+            </main>`;
+        }
+
+        function renderSettings(container) {
+            container.innerHTML = `
+            <div class="min-h-screen bg-slate-50 p-6 flex flex-col justify-center animate-fade-in">
+                <button onclick="navigate('home')" class="mb-6 w-fit p-3 bg-white shadow-md rounded-full active:scale-90"><i data-lucide="arrow-left" class="w-6 h-6 text-slate-600"></i></button>
+                <div class="bg-white p-10 rounded-[3rem] shadow-2xl border border-slate-100">
+                    <h2 class="text-3xl font-black mb-8 flex items-center gap-3 text-slate-800 tracking-tight leading-none"><i data-lucide="terminal" class="text-teal-500"></i> API 旗艦配置</h2>
+                    <div class="space-y-8">
+                        <div class="relative"><input type="password" id="api-key-input" value="${state.apiKey}" placeholder="貼上 Gemini API Key" class="w-full p-6 pr-14 rounded-3xl border-2 border-slate-100 outline-none focus:border-teal-500 transition-all font-mono text-sm" /><i data-lucide="key" class="absolute right-6 top-6 text-slate-300"></i></div>
+                        <button id="save-btn" onclick="const input = document.getElementById('api-key-input'); state.apiKey = input.value.trim(); localStorage.setItem('gemini_api_key', state.apiKey); this.innerHTML='<i data-lucide=check-circle></i> 設定已儲存'; this.classList.replace('bg-slate-800', 'bg-green-500'); lucide.createIcons(); setTimeout(() => navigate('home'), 1000);" class="w-full py-5 rounded-[2rem] font-black text-xl shadow-xl flex items-center justify-center gap-3 transition-all active:scale-95 bg-slate-800 text-white hover:bg-teal-600">確認完成</button>
+                        <div class="bg-teal-50 p-6 rounded-[2rem] border border-teal-100 text-xs text-teal-800 leading-relaxed shadow-sm"><p class="font-black mb-3 text-sm text-teal-900"><i data-lucide="sparkles" class="w-4 h-4 inline"></i> 解鎖專業功能：</p><ul class="space-y-1 opacity-80 font-bold"><li>• Imagen 4.0 專業醫療生圖</li><li>• 高清圖譜一鍵下載保存</li><li>• AI 大師級智慧導引諮詢</li></ul></div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderSymptom(container) {
+            container.innerHTML = `
+            <div class="min-h-screen bg-white font-sans animate-fade-in pb-20 no-scrollbar">
+                <div class="p-6">
+                    <button onclick="navigate('home')" class="p-3 mb-10 bg-slate-50 rounded-full shadow-sm hover:bg-slate-200 transition-all"><i data-lucide="arrow-left" class="w-6 h-6 text-slate-600"></i></button>
+                    <div class="mb-14">
+                        <span class="bg-teal-600 text-white text-[11px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-md">Encyclopedic Strategy</span>
+                        <h2 class="text-5xl font-black text-slate-800 mt-6 tracking-tighter leading-tight">${state.selectedSymptom.name_zh}</h2>
+                        <div class="mt-8 p-6 bg-slate-100/50 rounded-[2.5rem] border-l-8 border-teal-500 shadow-sm"><p class="text-slate-600 text-xl leading-relaxed font-bold">${state.selectedSymptom.intro}</p></div>
+                    </div>
+                    <div class="space-y-8">
+                        <h3 class="text-xs font-black text-slate-400 tracking-[0.4em] flex items-center gap-3 border-b border-slate-100 pb-5 uppercase"><i data-lucide="navigation" class="w-5 h-5 text-teal-500"></i> 選擇穴位啟動引航</h3>
+                        <div class="space-y-6">
+                            ${state.selectedSymptom.phases.p1.map(pid => `<button onclick="startGuide('${pid}')" class="w-full p-8 bg-slate-50 rounded-[3rem] border-2 border-transparent hover:border-teal-500 hover:bg-white transition-all text-left flex items-center justify-between group shadow-sm hover:shadow-2xl animate-slide-up"><div class="flex items-center gap-10"><div class="w-16 h-16 bg-white rounded-[1.5rem] flex items-center justify-center text-3xl font-black text-slate-800 shadow-md group-hover:bg-teal-600 group-hover:text-white transition-all transform group-hover:rotate-6 font-mono">${pid}</div><div><h4 class="text-3xl font-black text-slate-800 group-hover:text-teal-600 transition-colors tracking-tighter leading-none">${ACUPOINTS_DATA[pid].name.zh}</h4><p class="text-xs text-slate-400 mt-2 font-black tracking-widest opacity-60 uppercase">${ACUPOINTS_DATA[pid].tags.region}</p></div></div><i data-lucide="chevron-right" class="text-slate-200 group-hover:text-teal-500 transition-all transform group-hover:translate-x-3"></i></button>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderGuide(container) {
+            container.innerHTML = `
+            <div class="h-screen bg-slate-900 text-white flex flex-col overflow-hidden animate-fade-in relative">
+                <!-- ProgressBar -->
+                <div class="absolute top-0 left-0 right-0 flex gap-1 p-0.5 z-[90]">
+                    ${[1,2,3,4].map(i => `<div class="h-1.5 flex-1 rounded-full transition-all duration-700 ${i <= state.step ? 'bg-teal-400 shadow-[0_0_15px_rgba(45,212,191,0.8)]' : 'bg-white/5'}"></div>`).join('')}
+                </div>
+
+                <header class="p-6 pt-10 flex justify-between items-center border-b border-white/5 bg-slate-900/50 backdrop-blur-xl z-[80] shadow-2xl">
+                    <div class="flex items-center gap-5">
+                        <button onclick="navigate('symptom')" class="p-3 bg-white/5 hover:bg-white/10 rounded-full active:scale-90 transition-all"><i data-lucide="x" class="w-6 h-6"></i></button>
+                        <div><h1 class="text-2xl font-black text-teal-400 tracking-tighter leading-none">${state.selectedAcupoint.name.zh}</h1><p class="text-[10px] text-white/30 font-black uppercase tracking-[0.2em] mt-1.5 leading-none">STEP ${state.step}/4 · 精準定位</p></div>
+                    </div>
+                    <button onclick="state.isVoiceOn = !state.isVoiceOn; render();" class="p-2.5 rounded-full shadow-xl ${state.isVoiceOn ? 'text-teal-400 bg-teal-400/10' : 'text-white/20 bg-white/5'}"><i data-lucide="volume-2" class="w-6 h-6"></i></button>
+                </header>
+                
+                <div class="flex-1 p-6 flex flex-col gap-6 overflow-y-auto no-scrollbar pb-56">
+                    <!-- Visual Box (State Fixed) -->
+                    <div id="guide-visual-area" class="visual-box cursor-zoom-in group" onclick="openZoom()">
+                        ${renderVisualMarkup(state.selectedAcupoint, state.apiImg, state.apiImgLoading, state.apiImgError)}
+                        <div class="absolute bottom-4 right-4 flex flex-col items-end gap-2 animate-fade-in pointer-events-auto z-40">
+                            ${state.apiImg ? `<button onclick="event.stopPropagation(); downloadImg();" class="bg-white/10 backdrop-blur-xl p-4 rounded-full text-white hover:bg-teal-50 transition-all shadow-2xl border-2 border-white/20 group/down"><i data-lucide="save" class="w-6 h-6"></i></button>` : 
+                            `<button onclick="event.stopPropagation(); triggerImageGeneration();" class="bg-teal-600/80 backdrop-blur-md p-3 rounded-2xl text-white text-[10px] font-black flex items-center gap-2 border border-white/20 animate-pulse active:scale-95"><i data-lucide="refresh-cw" class="w-4 h-4"></i> 生成重試</button>`}
+                        </div>
+                        <div class="absolute top-4 right-4 bg-black/50 backdrop-blur px-2 py-1 rounded text-[8px] font-bold text-white flex items-center gap-1 opacity-60">
+                            <i data-lucide="maximize-2" class="w-3 h-3"></i> 點擊放大
+                        </div>
+                    </div>
+
+                    <!-- Instruction Box (Auto-height & scrollable) -->
+                    <div class="bg-gradient-to-br from-slate-800 to-slate-900 p-10 rounded-[3rem] border border-white/10 shadow-2xl relative overflow-hidden flex flex-col min-h-[160px] max-h-[40vh]">
+                        <div class="absolute -right-10 -bottom-10 opacity-[0.05] pointer-events-none rotate-12"><i data-lucide="activity" class="w-56 h-56"></i></div>
+                        <div class="relative z-10 flex-1 flex flex-col overflow-y-auto pr-2 custom-scrollbar no-scrollbar">
+                            <p class="text-3xl font-black leading-snug tracking-tighter text-slate-100 whitespace-pre-wrap">${state.aiInstruction}</p>
+                            <div class="mt-8 pt-6 border-t border-white/5 flex items-center gap-3 text-white/30 text-[10px] font-black uppercase tracking-widest leading-none"><i data-lucide="info" class="w-4 h-4 text-teal-500"></i><span>Sensory Feedback Guided by AI</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Feedback Buttons -->
+                    <div class="grid grid-cols-3 gap-5 pb-8">
+                        ${["酸", "脹", "麻"].map(f => `<button onclick="processStep(state.step, '${f}')" class="py-9 rounded-[2.5rem] bg-teal-500/10 border-2 border-teal-500/30 text-teal-400 font-black text-4xl hover:bg-teal-500 hover:text-white transition-all active:scale-90 shadow-2xl">${f}</button>`).join('')}
+                        ${["沒感覺", "不確定"].map(f => `<button onclick="processStep(state.step, '${f}')" class="py-7 col-span-1 rounded-[2rem] bg-slate-800 border border-white/10 text-white/40 font-bold text-xl hover:bg-slate-700 hover:text-white transition-all active:scale-95">${f}</button>`).join('')}
+                        <button onclick="processStep(state.step, '劇痛')" class="py-7 col-span-1 rounded-[2rem] bg-red-500/10 border border-red-500/30 text-red-500 font-black text-xl hover:bg-red-500 hover:text-white transition-all active:scale-95">劇痛</button>
+                    </div>
+                </div>
+
+                <!-- AI Consultant Panel (Fixed Bottom Right, no blocking) -->
+                <div id="consultant-window" class="absolute right-4 bottom-28 w-[340px] h-[480px] bg-slate-900/98 backdrop-blur-3xl z-[110] flex flex-col border border-white/10 rounded-[2.5rem] shadow-[0_40px_80px_rgba(0,0,0,0.8)] ${state.showConsultant ? 'flex animate-fade-in-up' : 'hidden'}">
+                    <div class="p-5 flex justify-between items-center border-b border-white/5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl overflow-hidden border-2 border-teal-500/30">
+                                <img src="https://i.postimg.cc/Y9NHgbfR/Gemini_Generated_Image_dn5aw3dn5aw3dn5a.png" class="w-full h-full object-cover" alt="Master" />
+                            </div>
+                            <div><h3 class="font-black text-white leading-tight">大師諮詢顧問</h3><p class="text-[9px] text-teal-400 font-bold uppercase tracking-[0.1em] leading-none">Online Master Assistant</p></div>
+                        </div>
+                        <button onclick="state.showConsultant=false; render();" class="p-2.5 hover:bg-white/10 rounded-full text-white/40 transition-colors active:scale-90"><i data-lucide="x" class="w-6 h-6"></i></button>
+                    </div>
+                    <div id="chat-box" class="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar">
+                        ${state.consultantMessages.map(m => `<div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}"><div class="max-w-[90%] p-4 rounded-[2rem] text-[13px] leading-relaxed shadow-sm ${m.role === 'user' ? 'bg-teal-600 text-white rounded-tr-none shadow-teal-900/50' : 'bg-slate-800 text-slate-100 rounded-tl-none border border-white/5'}"><p>${m.text}</p></div></div>`).join('')}
+                        ${state.isConsultantTyping ? `<div class="flex justify-start"><div class="bg-slate-800/50 p-4 rounded-2xl animate-pulse text-teal-400 text-[10px] font-bold tracking-widest">大師正在思考...</div></div>` : ''}
+                        <div id="chat-end"></div>
+                    </div>
+                    <div class="p-4 bg-slate-800/40 border-t border-white/5 rounded-b-[2.5rem]">
+                        <div class="flex gap-2 bg-slate-900/60 p-2 rounded-[2rem] border border-white/5">
+                            <input id="consult-input" placeholder="問問大師具體解剖位置..." class="flex-1 bg-transparent px-4 py-2 text-xs outline-none text-white placeholder-slate-600" onkeypress="if(event.key==='Enter') sendConsultantMsg()" />
+                            <button onclick="sendConsultantMsg()" class="bg-teal-600 p-3 rounded-2xl text-white hover:bg-teal-50 shadow-lg active:scale-90 transition-all"><i data-lucide="send" class="w-5 h-5"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Bubble -->
+                <button onclick="state.showConsultant=true; render();" class="absolute bottom-8 right-6 w-18 h-18 bg-teal-600 rounded-full shadow-[0_20px_40px_rgba(20,184,166,0.6)] flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all z-[100] border-4 border-slate-900 group ${state.showConsultant ? 'hidden' : ''}">
+                    <i data-lucide="message-square" class="w-8 h-8 group-hover:rotate-12 transition-transform"></i>
+                    <div class="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full border-2 border-slate-900 text-[10px] flex items-center justify-center font-black animate-pulse">1</div>
+                </button>
+            </div>`;
+        }
+
+        // --- 6. RENDER LOGIC LOCK ---
+        window.onload = render;
+    </script>
+</body>
+</html>
